@@ -31,8 +31,6 @@ add('skip', 'Sla over', 120, 40, 26, WHITE)
 add('settings', 'Instellen', 120, 40, 26, WHITE)
 add('done', 'Klaar', 120, 40, 26, WHITE)
 
-add('minus', '−', 40, 40, 40, WHITE)
-add('plus', '+', 40, 40, 40, WHITE)
 add('name-focus', 'Focus', 148, 28, 22, GREY)
 add('name-short', 'Pauze', 148, 28, 22, GREY)
 add('name-long', 'Lange pauze', 148, 28, 22, GREY)
@@ -41,6 +39,9 @@ add('value-min', 'min', 64, 36, 28, WHITE)
 add('screen-on', 'Scherm aan: ja', 240, 40, 26, WHITE)
 add('screen-off', 'Scherm aan: nee', 240, 40, 26, WHITE)
 
+// De band toont het icoon op 192 px, twee keer zo groot als de eigen iconen, en lijnt het linksboven uit.
+// Daarom vult de tekening alleen het kwart linksboven; de rest is transparant.
+// Geef het bestand bij een wijziging een nieuwe naam: mogelijk bewaart de band het oude icoon.
 const icon = `<svg width="96" height="96" viewBox="0 0 192 192" style="display:block">
   <circle cx="96" cy="96" r="96" fill="#1c1c1c"/>
   <circle cx="96" cy="106" r="58" fill="#ff6b57"/>
@@ -60,7 +61,7 @@ async function main() {
     await page.screenshot({ path: file, omitBackground: true })
   }
 
-  await save(path.join(COMMON, 'logo.png'), 96, 96, icon)
+  await save(path.join(COMMON, 'icon-2.png'), 192, 192, icon)
   for (const { name, text, width, height, size, color, weight } of images) {
     await save(
       path.join(OUT, name + '.png'),

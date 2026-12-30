@@ -3,7 +3,7 @@
      het src-attribuut van een afbeelding wijzigen is op de band te traag. -->
 <template>
   <div class="page">
-    <div class="view" if="{{!showSettings}}">
+    <div class="view" show="{{!showSettings}}">
       <div class="phase">
         <image class="phase-label" if="{{phase === 'focus'}}" src="/common/text/phase-focus.png"></image>
         <image class="phase-label" if="{{phase === 'short'}}" src="/common/text/phase-short.png"></image>
@@ -52,7 +52,7 @@
         </div>
       </div>
       <div class="track">
-        <div class="bar" style="width: {{barWidth}}px; background-color: {{color}}"></div>
+        <div class="bar" for="{{barBlocks}}" style="background-color: {{$idx < barFilled ? color : '#2a2a2a'}}"></div>
       </div>
       <div class="rounds">
         <div class="dot" for="{{dots}}" style="background-color: {{$item}}"></div>
@@ -75,10 +75,10 @@
       </div>
     </div>
 
-    <div class="view" if="{{showSettings}}">
+    <div class="view" if="{{settingsBuilt}}" show="{{showSettings}}">
       <div class="row" for="{{rows}}" tid="key">
         <div class="step" onclick="change($item.key, -1)">
-          <image class="step-label" static src="/common/text/minus.png"></image>
+          <div class="minus"></div>
         </div>
         <div class="setting">
           <image class="setting-name" src="{{$item.name}}"></image>
@@ -105,7 +105,8 @@
           </div>
         </div>
         <div class="step" onclick="change($item.key, 1)">
-          <image class="step-label" static src="/common/text/plus.png"></image>
+          <div class="minus"></div>
+          <div class="plus"></div>
         </div>
       </div>
       <div class="toggle" onclick="toggleScreen">
@@ -126,7 +127,12 @@ import brightness from '@system.brightness'
 import * as timer from '../../common/timer.js'
 
 const STORAGE_KEY = 'state'
-const BAR_WIDTH = 264
+// Losse blokjes: een balk die van breedte verandert, dwingt de band tot een nieuwe opmaak.
+const BAR_BLOCKS = 22
+// Vaker kijken dan één keer per seconde, want timers en klok van de band lopen niet precies gelijk.
+const POLL_INTERVAL = 200
+// Het instellingenscherm opbouwen is traag; doe dat vast na het openen van de app.
+const PREBUILD_DELAY = 800
 const BUZZ_COUNT = 3
 const BUZZ_INTERVAL = 1500
 // Wie de app pas veel later opent, hoeft geen alarm meer te krijgen.
@@ -142,6 +148,8 @@ let visible = false
 let ticker = null
 let buzzer = null
 let saver = null
+let builder = null
+let shownSecond = null
 let screenHeld = false
 
 // Zevensegmentcijfers: boven, rechtsboven, rechtsonder, onder, linksonder, linksboven, midden.
@@ -163,13 +171,15 @@ function attempt(name, call) {
 export default {
   private: {
     showSettings: false,
+    settingsBuilt: false,
     phase: 'focus',
     color: COLORS.focus,
     minuteTens: BLANK,
     minuteOnes: BLANK,
     secondTens: BLANK,
     secondOnes: BLANK,
-    barWidth: 0,
+    barBlocks: new Array(BAR_BLOCKS).fill(0),
+    barFilled: 0,
     dots: [],
     action: 'start',
     keepOn: true,
@@ -199,6 +209,7 @@ export default {
   onShow() {
     visible = true
     this.tick()
+    if (!this.settingsBuilt) builder = setTimeout(() => this.buildSettings(), PREBUILD_DELAY)
   },
 
   onHide() {
@@ -218,6 +229,7 @@ export default {
 
   stop() {
     visible = false
+    clearTimeout(builder)
     this.silence()
     if (saver !== null) this.save()
     this.sync()
@@ -253,15 +265,22 @@ export default {
     )
   },
 
-  // Tikt alleen als er iets loopt, en precies wanneer de getoonde seconde verspringt.
+  // Kijkt alleen op de klok als er iets loopt.
   // Zonder app op de voorgrond is er geen trilling, dus houd het scherm dan aan.
   sync() {
     const active = visible && state.running
-    clearTimeout(ticker)
-    ticker = active
-      ? setTimeout(() => this.tick(), timer.getRemaining(state, Date.now()) % 1000 || 1000)
-      : null
+    if (active && ticker === null) {
+      ticker = setInterval(() => this.poll(), POLL_INTERVAL)
+    } else if (!active) {
+      clearInterval(ticker)
+      ticker = null
+    }
     this.holdScreen(active && state.settings.keepOn)
+  },
+
+  poll() {
+    const second = Math.ceil(timer.getRemaining(state, Date.now()) / 1000)
+    if (second !== shownSecond) this.tick()
   },
 
   // Schrijft alleen wat verandert, zodat de band niet onnodig hertekent.
@@ -274,6 +293,7 @@ export default {
   render() {
     const remaining = timer.getRemaining(state, Date.now())
     const time = timer.formatTime(remaining)
+    shownSecond = Math.ceil(remaining / 1000)
     this.put(this, {
       phase: state.phase,
       color: COLORS[state.phase],
@@ -281,7 +301,7 @@ export default {
       minuteOnes: SEGMENTS[time[1]],
       secondTens: SEGMENTS[time[3]],
       secondOnes: SEGMENTS[time[4]],
-      barWidth: Math.round((BAR_WIDTH * remaining) / timer.getTotal(state)),
+      barFilled: Math.ceil((BAR_BLOCKS * remaining) / timer.getTotal(state)),
       action: state.running ? 'pause' : timer.isStarted(state) ? 'resume' : 'start'
     })
 
@@ -348,8 +368,14 @@ export default {
 
   openSettings() {
     this.silence()
-    this.renderSettings()
+    this.buildSettings()
     this.showSettings = true
+  },
+
+  buildSettings() {
+    clearTimeout(builder)
+    this.renderSettings()
+    this.settingsBuilt = true
   },
 
   closeSettings() {
@@ -476,13 +502,13 @@ export default {
 .track {
   width: 264px;
   height: 8px;
-  border-radius: 4px;
-  background-color: #2a2a2a;
 }
 
 .bar {
+  width: 10px;
   height: 8px;
-  border-radius: 4px;
+  margin-left: 1px;
+  margin-right: 1px;
 }
 
 .rounds {
@@ -558,9 +584,19 @@ export default {
   align-items: center;
 }
 
-.step-label {
-  width: 40px;
-  height: 40px;
+.minus {
+  width: 24px;
+  height: 4px;
+  background-color: #ffffff;
+}
+
+.plus {
+  position: absolute;
+  left: 34px;
+  top: 24px;
+  width: 4px;
+  height: 24px;
+  background-color: #ffffff;
 }
 
 .setting {
