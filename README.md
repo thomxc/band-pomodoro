@@ -25,16 +25,22 @@ npm test
 npm run build
 ```
 
-Het resultaat is `dist/nl.bandpomodoro.app.debug.1.0.0.rpk`, ondertekend met de debugsleutel van Xiaomi's `aiot-toolkit`.
+Het resultaat is `dist/nl.bandpomodoro.app.debug.1.0.1.rpk`, ondertekend met de debugsleutel van Xiaomi's `aiot-toolkit`.
 
 ## Installeren met Gadgetbridge
 
-Open het `.rpk`-bestand op je telefoon met Gadgetbridge terwijl de band verbonden is. Dit is niet getest op een
-Band 8 Pro: rpk-ondersteuning is voor zover bekend getest op de Mi Band 9
-([#5864](https://codeberg.org/Freeyourgadget/Gadgetbridge/pulls/5864)). Gebruik de nieuwste versie.
+Open het `.rpk`-bestand op je telefoon met Gadgetbridge terwijl de band verbonden is. Installeren en openen
+is gelukt op een Band 8 Pro.
+
+## Tekst is een afbeelding
+
+De Band 8 Pro negeert `font-size` en toont elke `<text>` in dezelfde kleine letter. Alle tekst staat daarom als
+PNG in `src/common/text`. Tekst of kleuren wijzigen doe je in `tools/render-assets.js`; voer dat daarna uit
+(vereist Playwright met Chromium en het lettertype Inter).
 
 ## Structuur
 
 - `src/common/timer.js`: timerlogica, zonder afhankelijkheid van de band
 - `src/pages/index/index.ux`: scherm, opslag, trilling
+- `tools/render-assets.js`: maakt de tekstafbeeldingen en het icoon
 - `test/timer.test.js`: tests van de timerlogica

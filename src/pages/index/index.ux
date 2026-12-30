@@ -1,35 +1,64 @@
+<!-- Alle tekst is een afbeelding: de Band 8 Pro negeert font-size.
+     De afbeeldingen komen uit tools/render-assets.js. -->
 <template>
   <div class="page">
     <div class="view" if="{{!showSettings}}">
-      <text class="phase" style="color: {{color}}">{{label}}</text>
-      <text class="time">{{time}}</text>
+      <image class="phase" src="{{phaseSrc}}"></image>
+      <div class="time">
+        <image class="time-digit" src="{{minuteTens}}"></image>
+        <image class="time-digit" src="{{minuteOnes}}"></image>
+        <image class="time-colon" src="/common/text/time-colon.png"></image>
+        <image class="time-digit" src="{{secondTens}}"></image>
+        <image class="time-digit" src="{{secondOnes}}"></image>
+      </div>
       <div class="track">
         <div class="bar" style="width: {{barWidth}}px; background-color: {{color}}"></div>
       </div>
-      <text class="round">{{round}}</text>
+      <div class="round">
+        <image class="round-label" src="/common/text/round-label.png"></image>
+        <image class="round-digit" src="{{roundSrc}}"></image>
+        <image class="round-of" src="/common/text/round-of.png"></image>
+        <image class="round-digit" src="{{roundsSrc}}"></image>
+      </div>
       <div class="main" style="background-color: {{color}}" onclick="toggle">
-        <text class="main-text">{{action}}</text>
+        <image class="action" src="{{actionSrc}}"></image>
       </div>
       <div class="actions">
-        <div class="small" onclick="resetPhase"><text class="small-text">Reset</text></div>
-        <div class="small" onclick="skip"><text class="small-text">Sla over</text></div>
+        <div class="small" onclick="resetPhase">
+          <image class="small-label" src="/common/text/reset.png"></image>
+        </div>
+        <div class="small" onclick="skip">
+          <image class="small-label" src="/common/text/skip.png"></image>
+        </div>
       </div>
-      <div class="link" onclick="openSettings"><text class="small-text">Instellen</text></div>
+      <div class="link" onclick="openSettings">
+        <image class="small-label" src="/common/text/settings.png"></image>
+      </div>
     </div>
 
     <div class="view" if="{{showSettings}}">
       <div class="row" for="{{rows}}" tid="key">
-        <div class="step" onclick="change($item.key, -1)"><text class="step-text">-</text></div>
-        <div class="setting">
-          <text class="setting-name">{{$item.name}}</text>
-          <text class="setting-value">{{$item.value}}</text>
+        <div class="step" onclick="change($item.key, -1)">
+          <image class="step-label" src="/common/text/minus.png"></image>
         </div>
-        <div class="step" onclick="change($item.key, 1)"><text class="step-text">+</text></div>
+        <div class="setting">
+          <image class="setting-name" src="{{$item.name}}"></image>
+          <div class="setting-value">
+            <image class="value-digit" if="{{$item.tens}}" src="{{$item.tens}}"></image>
+            <image class="value-digit" src="{{$item.ones}}"></image>
+            <image class="value-min" if="{{$item.minutes}}" src="/common/text/value-min.png"></image>
+          </div>
+        </div>
+        <div class="step" onclick="change($item.key, 1)">
+          <image class="step-label" src="/common/text/plus.png"></image>
+        </div>
       </div>
       <div class="toggle" onclick="toggleScreen">
-        <text class="small-text">{{keepOnText}}</text>
+        <image class="toggle-label" src="{{keepOnSrc}}"></image>
       </div>
-      <div class="link" onclick="closeSettings"><text class="small-text">Klaar</text></div>
+      <div class="link" onclick="closeSettings">
+        <image class="small-label" src="/common/text/done.png"></image>
+      </div>
     </div>
   </div>
 </template>
@@ -47,11 +76,7 @@ const BUZZ_INTERVAL = 1500
 // Wie de app pas veel later opent, hoeft geen alarm meer te krijgen.
 const LATE_ALARM_LIMIT = 60000
 
-const PHASES = {
-  focus: { label: 'Focus', color: '#ff6b57' },
-  short: { label: 'Pauze', color: '#3ecf8e' },
-  long: { label: 'Lange pauze', color: '#5aa9ff' }
-}
+const COLORS = { focus: '#ff6b57', short: '#3ecf8e', long: '#5aa9ff' }
 
 let state
 let loaded
@@ -59,6 +84,10 @@ let visible = false
 let ticker = null
 let buzzer = null
 let screenHeld = false
+
+function textImage(name) {
+  return '/common/text/' + name + '.png'
+}
 
 // Niet elke Vela-band heeft elke API; de timer moet ook zonder blijven werken.
 function attempt(name, call) {
@@ -72,13 +101,17 @@ function attempt(name, call) {
 export default {
   private: {
     showSettings: false,
-    label: '',
-    color: '#ff6b57',
-    time: '',
+    phaseSrc: '',
+    color: COLORS.focus,
+    minuteTens: '',
+    minuteOnes: '',
+    secondTens: '',
+    secondOnes: '',
     barWidth: 0,
-    round: '',
-    action: '',
-    keepOnText: '',
+    roundSrc: '',
+    roundsSrc: '',
+    actionSrc: '',
+    keepOnSrc: '',
     rows: []
   },
 
@@ -163,27 +196,34 @@ export default {
   },
 
   render() {
-    const now = Date.now()
-    const phase = PHASES[state.phase]
-    const remaining = timer.getRemaining(state, now)
+    const remaining = timer.getRemaining(state, Date.now())
+    const time = timer.formatTime(remaining)
+    const action = state.running ? 'pause' : timer.isStarted(state) ? 'resume' : 'start'
 
-    this.label = phase.label
-    this.color = phase.color
-    this.time = timer.formatTime(remaining)
+    this.phaseSrc = textImage('phase-' + state.phase)
+    this.color = COLORS[state.phase]
+    this.minuteTens = textImage('time-' + time[0])
+    this.minuteOnes = textImage('time-' + time[1])
+    this.secondTens = textImage('time-' + time[3])
+    this.secondOnes = textImage('time-' + time[4])
     this.barWidth = Math.round((BAR_WIDTH * remaining) / timer.getTotal(state))
-    this.round = 'Ronde ' + timer.getRound(state) + ' van ' + state.settings.rounds
-    this.action = state.running ? 'Pauzeer' : timer.isStarted(state) ? 'Ga verder' : 'Start'
+    this.roundSrc = textImage('round-' + timer.getRound(state))
+    this.roundsSrc = textImage('round-' + state.settings.rounds)
+    this.actionSrc = textImage('action-' + action)
   },
 
   renderSettings() {
-    const settings = state.settings
-    this.rows = [
-      { key: 'focus', name: PHASES.focus.label, value: settings.focus + ' min' },
-      { key: 'short', name: PHASES.short.label, value: settings.short + ' min' },
-      { key: 'long', name: PHASES.long.label, value: settings.long + ' min' },
-      { key: 'rounds', name: 'Rondes', value: '' + settings.rounds }
-    ]
-    this.keepOnText = 'Scherm aan: ' + (settings.keepOn ? 'ja' : 'nee')
+    this.rows = Object.keys(timer.LIMITS).map((key) => {
+      const value = state.settings[key]
+      return {
+        key,
+        name: textImage('name-' + key),
+        tens: value >= 10 ? textImage('value-' + Math.floor(value / 10)) : '',
+        ones: textImage('value-' + (value % 10)),
+        minutes: key !== 'rounds'
+      }
+    })
+    this.keepOnSrc = textImage(state.settings.keepOn ? 'screen-on' : 'screen-off')
   },
 
   holdScreen(on) {
@@ -261,14 +301,22 @@ export default {
 
 .phase {
   margin-top: 28px;
+  width: 240px;
   height: 40px;
-  font-size: 30px;
 }
 
 .time {
   height: 104px;
-  font-size: 88px;
-  color: #ffffff;
+}
+
+.time-digit {
+  width: 56px;
+  height: 104px;
+}
+
+.time-colon {
+  width: 28px;
+  height: 104px;
 }
 
 .track {
@@ -286,8 +334,21 @@ export default {
 .round {
   margin-top: 12px;
   height: 32px;
-  font-size: 24px;
-  color: #a8a8a8;
+}
+
+.round-label {
+  width: 80px;
+  height: 32px;
+}
+
+.round-of {
+  width: 56px;
+  height: 32px;
+}
+
+.round-digit {
+  width: 18px;
+  height: 32px;
 }
 
 .main {
@@ -299,9 +360,9 @@ export default {
   align-items: center;
 }
 
-.main-text {
-  font-size: 32px;
-  color: #000000;
+.action {
+  width: 200px;
+  height: 48px;
 }
 
 .actions {
@@ -320,9 +381,9 @@ export default {
   align-items: center;
 }
 
-.small-text {
-  font-size: 26px;
-  color: #ffffff;
+.small-label {
+  width: 120px;
+  height: 40px;
 }
 
 .link {
@@ -349,9 +410,9 @@ export default {
   align-items: center;
 }
 
-.step-text {
-  font-size: 40px;
-  color: #ffffff;
+.step-label {
+  width: 40px;
+  height: 40px;
 }
 
 .setting {
@@ -363,13 +424,22 @@ export default {
 }
 
 .setting-name {
-  font-size: 22px;
-  color: #a8a8a8;
+  width: 148px;
+  height: 28px;
 }
 
 .setting-value {
-  font-size: 28px;
-  color: #ffffff;
+  height: 36px;
+}
+
+.value-digit {
+  width: 20px;
+  height: 36px;
+}
+
+.value-min {
+  width: 64px;
+  height: 36px;
 }
 
 .toggle {
@@ -380,5 +450,10 @@ export default {
   background-color: #262626;
   justify-content: center;
   align-items: center;
+}
+
+.toggle-label {
+  width: 240px;
+  height: 40px;
 }
 </style>
