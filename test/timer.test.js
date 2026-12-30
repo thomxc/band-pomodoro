@@ -8,7 +8,7 @@ const NOW = 1_800_000_000_000
 test('nieuwe timer staat klaar op 25:00 focus', () => {
   const s = t.createState()
   assert.equal(s.phase, 'focus')
-  assert.equal(t.formatTime(t.getRemaining(s, NOW)), '25:00')
+  assert.equal(t.getSeconds(s, NOW), 25 * 60)
 })
 
 test('resterende tijd klopt na een periode zonder ticks', () => {
@@ -84,10 +84,16 @@ test('teruggezette klok verlengt de fase niet', () => {
   assert.equal(t.getRemaining(s, NOW - 60 * MIN), 25 * MIN)
 })
 
-test('tijd wordt naar boven afgerond', () => {
-  assert.equal(t.formatTime(1), '00:01')
-  assert.equal(t.formatTime(0), '00:00')
-  assert.equal(t.formatTime(90 * MIN), '90:00')
+test('seconden worden naar boven afgerond', () => {
+  const s = t.start(t.createState(), NOW)
+  assert.equal(t.getSeconds(s, NOW + 1), 25 * 60)
+  assert.equal(t.getSeconds(s, NOW + 1000), 25 * 60 - 1)
+  assert.equal(t.getSeconds(s, NOW + 25 * MIN - 1), 1)
+  assert.equal(t.getSeconds(s, NOW + 25 * MIN), 0)
+})
+
+test('getallen worden in twee cijfers gesplitst', () => {
+  assert.deepEqual([0, 5, 25, 90].map(t.toDigits), [[0, 0], [0, 5], [2, 5], [9, 0]])
 })
 
 test('opslaan en laden behoudt elke toestand', () => {

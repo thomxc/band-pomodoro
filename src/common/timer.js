@@ -92,10 +92,14 @@ export function toggleKeepOn(state) {
   return Object.assign({}, state, { settings })
 }
 
-export function formatTime(ms) {
-  const seconds = Math.ceil(ms / 1000)
-  const pad = (n) => (n < 10 ? '0' + n : '' + n)
-  return pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60)
+// Getoonde seconden, naar boven afgerond zodat 00:00 pas verschijnt als de fase om is.
+export function getSeconds(state, now) {
+  return Math.ceil(getRemaining(state, now) / 1000)
+}
+
+// Tiental en eenheid van een getal onder de honderd.
+export function toDigits(n) {
+  return [Math.floor(n / 10), n % 10]
 }
 
 // Leest opgeslagen data; alles wat niet klopt valt terug op de standaardwaarden.

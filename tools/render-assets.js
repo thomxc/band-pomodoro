@@ -6,21 +6,21 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { chromium } = require('playwright')
+const { COLORS } = require('../src/common/colors.js')
 
 const COMMON = path.join(__dirname, '../src/common')
 const OUT = path.join(COMMON, 'text')
 const WHITE = '#ffffff'
 const GREY = '#a8a8a8'
 
-// De afmetingen moeten gelijk zijn aan die van de bijbehorende klasse in index.ux.
+// De afmetingen moeten gelijk zijn aan die van de bijbehorende klasse in index.ux; test/assets.test.js bewaakt dat.
 const images = []
 const add = (name, text, width, height, size, color, weight = 500) =>
   images.push({ name, text, width, height, size, color, weight })
 
-// Fasenamen in de kleuren van COLORS in index.ux.
-add('phase-focus', 'Focus', 240, 40, 30, '#ff6b57')
-add('phase-short', 'Pauze', 240, 40, 30, '#3ecf8e')
-add('phase-long', 'Lange pauze', 240, 40, 30, '#5aa9ff')
+add('phase-focus', 'Focus', 240, 40, 30, COLORS.focus)
+add('phase-short', 'Pauze', 240, 40, 30, COLORS.short)
+add('phase-long', 'Lange pauze', 240, 40, 30, COLORS.long)
 
 add('action-start', 'Start', 200, 48, 34, '#000000', 600)
 add('action-pause', 'Pauzeer', 200, 48, 34, '#000000', 600)
@@ -44,8 +44,8 @@ add('screen-off', 'Scherm aan: nee', 240, 40, 26, WHITE)
 // Geef het bestand bij een wijziging een nieuwe naam: mogelijk bewaart de band het oude icoon.
 const icon = `<svg width="96" height="96" viewBox="0 0 192 192" style="display:block">
   <circle cx="96" cy="96" r="96" fill="#1c1c1c"/>
-  <circle cx="96" cy="106" r="58" fill="#ff6b57"/>
-  <path d="M96 50C84 36 70 38 64 44c8 10 20 12 32 6 12 6 24 4 32-6-6-6-20-8-32 6z" fill="#3ecf8e"/>
+  <circle cx="96" cy="106" r="58" fill="${COLORS.focus}"/>
+  <path d="M96 50C84 36 70 38 64 44c8 10 20 12 32 6 12 6 24 4 32-6-6-6-20-8-32 6z" fill="${COLORS.short}"/>
   <path d="M96 72v36l22 14" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </svg>`
 
@@ -67,9 +67,9 @@ async function main() {
       path.join(OUT, name + '.png'),
       width,
       height,
-      `<div id="box" style="width:${width}px;height:${height}px;display:flex;align-items:center;
+      `<div style="width:${width}px;height:${height}px;display:flex;align-items:center;
         justify-content:center;white-space:nowrap;font:${weight} ${size}px Inter;
-        font-feature-settings:'tnum';color:${color}"><span>${text}</span></div>`
+        color:${color}"><span>${text}</span></div>`
     )
     const textWidth = await page.evaluate(() => {
       if (!document.fonts.check('16px Inter')) throw new Error('Inter ontbreekt')

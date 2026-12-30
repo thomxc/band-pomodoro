@@ -55,7 +55,7 @@
         <div class="bar" for="{{barBlocks}}" style="background-color: {{$idx < barFilled ? color : '#2a2a2a'}}"></div>
       </div>
       <div class="rounds">
-        <div class="dot" for="{{dots}}" style="background-color: {{$item}}"></div>
+        <div class="dot" for="{{dots}}" style="background-color: {{$idx < round ? '#ffffff' : '#444444'}}"></div>
       </div>
       <div class="main" style="background-color: {{color}}" onclick="toggle">
         <image class="action" if="{{action === 'start'}}" src="/common/text/action-start.png"></image>
@@ -101,7 +101,7 @@
               <div class="value-f" style="background-color: {{$item.ones[5] === '1' ? '#ffffff' : '#000000'}}"></div>
               <div class="value-g" style="background-color: {{$item.ones[6] === '1' ? '#ffffff' : '#000000'}}"></div>
             </div>
-            <image class="value-min" if="{{$item.minutes}}" src="/common/text/value-min.png"></image>
+            <image class="value-min" if="{{$item.key !== 'rounds'}}" src="/common/text/value-min.png"></image>
           </div>
         </div>
         <div class="step" onclick="change($item.key, 1)">
@@ -125,6 +125,7 @@ import storage from '@system.storage'
 import vibrator from '@system.vibrator'
 import brightness from '@system.brightness'
 import * as timer from '../../common/timer.js'
+import { COLORS } from '../../common/colors.js'
 
 const STORAGE_KEY = 'state'
 // Losse blokjes: een balk die van breedte verandert, dwingt de band tot een nieuwe opmaak.
@@ -139,8 +140,6 @@ const BUZZ_INTERVAL = 1500
 const LATE_ALARM_LIMIT = 60000
 // Opslaan mag de reactie op een tik niet ophouden.
 const SAVE_DELAY = 500
-
-const COLORS = { focus: '#ff6b57', short: '#3ecf8e', long: '#5aa9ff' }
 
 let state
 let loaded
@@ -181,6 +180,7 @@ export default {
     barBlocks: new Array(BAR_BLOCKS).fill(0),
     barFilled: 0,
     dots: [],
+    round: 0,
     action: 'start',
     keepOn: true,
     rows: []
@@ -279,8 +279,7 @@ export default {
   },
 
   poll() {
-    const second = Math.ceil(timer.getRemaining(state, Date.now()) / 1000)
-    if (second !== shownSecond) this.tick()
+    if (timer.getSeconds(state, Date.now()) !== shownSecond) this.tick()
   },
 
   // Schrijft alleen wat verandert, zodat de band niet onnodig hertekent.
@@ -291,35 +290,36 @@ export default {
   },
 
   render() {
-    const remaining = timer.getRemaining(state, Date.now())
-    const time = timer.formatTime(remaining)
-    shownSecond = Math.ceil(remaining / 1000)
+    const now = Date.now()
+    shownSecond = timer.getSeconds(state, now)
+    const minutes = timer.toDigits(Math.floor(shownSecond / 60))
+    const seconds = timer.toDigits(shownSecond % 60)
+    const left = timer.getRemaining(state, now) / timer.getTotal(state)
+
+    const rounds = state.settings.rounds
+    if (this.dots.length !== rounds) this.dots = new Array(rounds).fill(0)
+
     this.put(this, {
       phase: state.phase,
       color: COLORS[state.phase],
-      minuteTens: SEGMENTS[time[0]],
-      minuteOnes: SEGMENTS[time[1]],
-      secondTens: SEGMENTS[time[3]],
-      secondOnes: SEGMENTS[time[4]],
-      barFilled: Math.ceil((BAR_BLOCKS * remaining) / timer.getTotal(state)),
+      minuteTens: SEGMENTS[minutes[0]],
+      minuteOnes: SEGMENTS[minutes[1]],
+      secondTens: SEGMENTS[seconds[0]],
+      secondOnes: SEGMENTS[seconds[1]],
+      barFilled: Math.ceil(BAR_BLOCKS * left),
+      round: timer.getRound(state),
       action: state.running ? 'pause' : timer.isStarted(state) ? 'resume' : 'start'
     })
-
-    const round = timer.getRound(state)
-    const dots = []
-    for (let i = 0; i < state.settings.rounds; i++) dots.push(i < round ? '#ffffff' : '#444444')
-    if (dots.join() !== this.dots.join()) this.dots = dots
   },
 
   renderSettings() {
     const rows = Object.keys(timer.LIMITS).map((key) => {
-      const value = state.settings[key]
+      const [tens, ones] = timer.toDigits(state.settings[key])
       return {
         key,
         name: '/common/text/name-' + key + '.png',
-        tens: value >= 10 ? SEGMENTS[Math.floor(value / 10)] : BLANK,
-        ones: SEGMENTS[value % 10],
-        minutes: key !== 'rounds'
+        tens: tens > 0 ? SEGMENTS[tens] : BLANK,
+        ones: SEGMENTS[ones]
       }
     })
     if (this.rows.length === 0) this.rows = rows

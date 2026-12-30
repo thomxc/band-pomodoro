@@ -25,7 +25,7 @@ npm test
 npm run build
 ```
 
-Het resultaat is `dist/nl.bandpomodoro.app.debug.1.0.4.rpk`, ondertekend met de debugsleutel van Xiaomi's `aiot-toolkit`.
+Het resultaat is `dist/nl.bandpomodoro.app.debug.<versie>.rpk`, ondertekend met de debugsleutel van Xiaomi's `aiot-toolkit`.
 
 ## Installeren met Gadgetbridge
 
@@ -46,4 +46,5 @@ wisselen ververste op de band maar eens in de paar seconden.
 - `src/common/timer.js`: timerlogica, zonder afhankelijkheid van de band
 - `src/pages/index/index.ux`: scherm, opslag, trilling
 - `tools/render-assets.js`: maakt de tekstafbeeldingen en het icoon
-- `test/timer.test.js`: tests van de timerlogica
+- `src/common/colors.js`: kleur per fase
+- `test/`: tests van de timerlogica en de maten van de afbeeldingen
