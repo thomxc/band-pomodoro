@@ -1,10 +1,10 @@
 {
   "package": "nl.bandpomodoro.app",
   "name": "Pomodoro",
-  "versionName": "1.0.7",
-  "versionCode": 8,
+  "versionName": "1.0.8",
+  "versionCode": 9,
   "minAPILevel": 1,
-  "icon": "/common/icon-3.png",
+  "icon": "/common/icon-4.png",
   "deviceTypeList": ["watch"],
   "features": [
     { "name": "system.storage" },

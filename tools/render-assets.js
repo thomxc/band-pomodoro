@@ -43,9 +43,9 @@ add('screen-off', 'Scherm aan: nee', 240, 40, 26, WHITE)
 // naast andere iconen en krijgt een eigen rij.
 // Geef het bestand bij een wijziging een nieuwe naam: de band lijkt het oude icoon te bewaren.
 const icon = `<svg width="96" height="96" viewBox="0 0 192 192" style="display:block">
-  <circle cx="96" cy="96" r="96" fill="#1c1c1c"/>
+  <circle cx="96" cy="96" r="96" fill="#a6ecc9"/>
   <circle cx="96" cy="106" r="58" fill="${COLORS.focus}"/>
-  <path d="M96 50C84 36 70 38 64 44c8 10 20 12 32 6 12 6 24 4 32-6-6-6-20-8-32 6z" fill="${COLORS.short}"/>
+  <path d="M96 50C84 36 70 38 64 44c8 10 20 12 32 6 12 6 24 4 32-6-6-6-20-8-32 6z" fill="#1f9d63"/>
   <path d="M96 72v36l22 14" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </svg>`
 
@@ -61,7 +61,7 @@ async function main() {
     await page.screenshot({ path: file, omitBackground: true })
   }
 
-  await save(path.join(COMMON, 'icon-3.png'), 96, 96, icon)
+  await save(path.join(COMMON, 'icon-4.png'), 96, 96, icon)
   for (const { name, text, width, height, size, color, weight } of images) {
     await save(
       path.join(OUT, name + '.png'),
