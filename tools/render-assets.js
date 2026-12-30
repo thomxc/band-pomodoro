@@ -11,24 +11,16 @@ const COMMON = path.join(__dirname, '../src/common')
 const OUT = path.join(COMMON, 'text')
 const WHITE = '#ffffff'
 const GREY = '#a8a8a8'
-const DIGITS = [...'0123456789']
 
 // De afmetingen moeten gelijk zijn aan die van de bijbehorende klasse in index.ux.
 const images = []
 const add = (name, text, width, height, size, color, weight = 500) =>
   images.push({ name, text, width, height, size, color, weight })
 
-// Fasenamen in de kleuren van PHASES in index.ux.
+// Fasenamen in de kleuren van COLORS in index.ux.
 add('phase-focus', 'Focus', 240, 40, 30, '#ff6b57')
 add('phase-short', 'Pauze', 240, 40, 30, '#3ecf8e')
 add('phase-long', 'Lange pauze', 240, 40, 30, '#5aa9ff')
-
-DIGITS.forEach((d) => add('time-' + d, d, 56, 104, 84, WHITE))
-add('time-colon', ':', 28, 104, 84, WHITE)
-
-DIGITS.forEach((d) => add('round-' + d, d, 18, 32, 24, GREY))
-add('round-label', 'Ronde', 80, 32, 24, GREY)
-add('round-of', 'van', 56, 32, 24, GREY)
 
 add('action-start', 'Start', 200, 48, 34, '#000000', 600)
 add('action-pause', 'Pauzeer', 200, 48, 34, '#000000', 600)
@@ -45,7 +37,6 @@ add('name-focus', 'Focus', 148, 28, 22, GREY)
 add('name-short', 'Pauze', 148, 28, 22, GREY)
 add('name-long', 'Lange pauze', 148, 28, 22, GREY)
 add('name-rounds', 'Rondes', 148, 28, 22, GREY)
-DIGITS.forEach((d) => add('value-' + d, d, 20, 36, 28, WHITE))
 add('value-min', 'min', 64, 36, 28, WHITE)
 add('screen-on', 'Scherm aan: ja', 240, 40, 26, WHITE)
 add('screen-off', 'Scherm aan: nee', 240, 40, 26, WHITE)
@@ -58,6 +49,7 @@ const icon = `<svg width="96" height="96" viewBox="0 0 192 192" style="display:b
 </svg>`
 
 async function main() {
+  fs.rmSync(OUT, { recursive: true, force: true })
   fs.mkdirSync(OUT, { recursive: true })
   const browser = await chromium.launch()
   const page = await browser.newPage()

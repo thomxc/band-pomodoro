@@ -1,63 +1,119 @@
-<!-- Alle tekst is een afbeelding: de Band 8 Pro negeert font-size.
-     De afbeeldingen komen uit tools/render-assets.js. -->
+<!-- Tekst is een afbeelding, want de Band 8 Pro negeert font-size (zie tools/render-assets.js).
+     Wat tijdens gebruik verandert, is opgebouwd uit vlakken die alleen van kleur wisselen:
+     het src-attribuut van een afbeelding wijzigen is op de band te traag. -->
 <template>
   <div class="page">
     <div class="view" if="{{!showSettings}}">
-      <image class="phase" src="{{phaseSrc}}"></image>
+      <div class="phase">
+        <image class="phase-label" if="{{phase === 'focus'}}" src="/common/text/phase-focus.png"></image>
+        <image class="phase-label" if="{{phase === 'short'}}" src="/common/text/phase-short.png"></image>
+        <image class="phase-label" if="{{phase === 'long'}}" src="/common/text/phase-long.png"></image>
+      </div>
       <div class="time">
-        <image class="time-digit" src="{{minuteTens}}"></image>
-        <image class="time-digit" src="{{minuteOnes}}"></image>
-        <image class="time-colon" src="/common/text/time-colon.png"></image>
-        <image class="time-digit" src="{{secondTens}}"></image>
-        <image class="time-digit" src="{{secondOnes}}"></image>
+        <div class="digit">
+          <div class="digit-a" style="background-color: {{minuteTens[0] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-b" style="background-color: {{minuteTens[1] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-c" style="background-color: {{minuteTens[2] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-d" style="background-color: {{minuteTens[3] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-e" style="background-color: {{minuteTens[4] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-f" style="background-color: {{minuteTens[5] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-g" style="background-color: {{minuteTens[6] === '1' ? '#ffffff' : '#000000'}}"></div>
+        </div>
+        <div class="digit">
+          <div class="digit-a" style="background-color: {{minuteOnes[0] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-b" style="background-color: {{minuteOnes[1] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-c" style="background-color: {{minuteOnes[2] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-d" style="background-color: {{minuteOnes[3] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-e" style="background-color: {{minuteOnes[4] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-f" style="background-color: {{minuteOnes[5] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-g" style="background-color: {{minuteOnes[6] === '1' ? '#ffffff' : '#000000'}}"></div>
+        </div>
+        <div class="colon">
+          <div class="colon-dot"></div>
+          <div class="colon-dot"></div>
+        </div>
+        <div class="digit">
+          <div class="digit-a" style="background-color: {{secondTens[0] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-b" style="background-color: {{secondTens[1] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-c" style="background-color: {{secondTens[2] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-d" style="background-color: {{secondTens[3] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-e" style="background-color: {{secondTens[4] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-f" style="background-color: {{secondTens[5] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-g" style="background-color: {{secondTens[6] === '1' ? '#ffffff' : '#000000'}}"></div>
+        </div>
+        <div class="digit">
+          <div class="digit-a" style="background-color: {{secondOnes[0] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-b" style="background-color: {{secondOnes[1] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-c" style="background-color: {{secondOnes[2] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-d" style="background-color: {{secondOnes[3] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-e" style="background-color: {{secondOnes[4] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-f" style="background-color: {{secondOnes[5] === '1' ? '#ffffff' : '#000000'}}"></div>
+          <div class="digit-g" style="background-color: {{secondOnes[6] === '1' ? '#ffffff' : '#000000'}}"></div>
+        </div>
       </div>
       <div class="track">
         <div class="bar" style="width: {{barWidth}}px; background-color: {{color}}"></div>
       </div>
-      <div class="round">
-        <image class="round-label" src="/common/text/round-label.png"></image>
-        <image class="round-digit" src="{{roundSrc}}"></image>
-        <image class="round-of" src="/common/text/round-of.png"></image>
-        <image class="round-digit" src="{{roundsSrc}}"></image>
+      <div class="rounds">
+        <div class="dot" for="{{dots}}" style="background-color: {{$item}}"></div>
       </div>
       <div class="main" style="background-color: {{color}}" onclick="toggle">
-        <image class="action" src="{{actionSrc}}"></image>
+        <image class="action" if="{{action === 'start'}}" src="/common/text/action-start.png"></image>
+        <image class="action" if="{{action === 'pause'}}" src="/common/text/action-pause.png"></image>
+        <image class="action" if="{{action === 'resume'}}" src="/common/text/action-resume.png"></image>
       </div>
       <div class="actions">
         <div class="small" onclick="resetPhase">
-          <image class="small-label" src="/common/text/reset.png"></image>
+          <image class="small-label" static src="/common/text/reset.png"></image>
         </div>
         <div class="small" onclick="skip">
-          <image class="small-label" src="/common/text/skip.png"></image>
+          <image class="small-label" static src="/common/text/skip.png"></image>
         </div>
       </div>
       <div class="link" onclick="openSettings">
-        <image class="small-label" src="/common/text/settings.png"></image>
+        <image class="small-label" static src="/common/text/settings.png"></image>
       </div>
     </div>
 
     <div class="view" if="{{showSettings}}">
       <div class="row" for="{{rows}}" tid="key">
         <div class="step" onclick="change($item.key, -1)">
-          <image class="step-label" src="/common/text/minus.png"></image>
+          <image class="step-label" static src="/common/text/minus.png"></image>
         </div>
         <div class="setting">
           <image class="setting-name" src="{{$item.name}}"></image>
           <div class="setting-value">
-            <image class="value-digit" if="{{$item.tens}}" src="{{$item.tens}}"></image>
-            <image class="value-digit" src="{{$item.ones}}"></image>
+            <div class="value">
+              <div class="value-a" style="background-color: {{$item.tens[0] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-b" style="background-color: {{$item.tens[1] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-c" style="background-color: {{$item.tens[2] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-d" style="background-color: {{$item.tens[3] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-e" style="background-color: {{$item.tens[4] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-f" style="background-color: {{$item.tens[5] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-g" style="background-color: {{$item.tens[6] === '1' ? '#ffffff' : '#000000'}}"></div>
+            </div>
+            <div class="value">
+              <div class="value-a" style="background-color: {{$item.ones[0] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-b" style="background-color: {{$item.ones[1] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-c" style="background-color: {{$item.ones[2] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-d" style="background-color: {{$item.ones[3] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-e" style="background-color: {{$item.ones[4] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-f" style="background-color: {{$item.ones[5] === '1' ? '#ffffff' : '#000000'}}"></div>
+              <div class="value-g" style="background-color: {{$item.ones[6] === '1' ? '#ffffff' : '#000000'}}"></div>
+            </div>
             <image class="value-min" if="{{$item.minutes}}" src="/common/text/value-min.png"></image>
           </div>
         </div>
         <div class="step" onclick="change($item.key, 1)">
-          <image class="step-label" src="/common/text/plus.png"></image>
+          <image class="step-label" static src="/common/text/plus.png"></image>
         </div>
       </div>
       <div class="toggle" onclick="toggleScreen">
-        <image class="toggle-label" src="{{keepOnSrc}}"></image>
+        <image class="toggle-label" if="{{keepOn}}" src="/common/text/screen-on.png"></image>
+        <image class="toggle-label" if="{{!keepOn}}" src="/common/text/screen-off.png"></image>
       </div>
       <div class="link" onclick="closeSettings">
-        <image class="small-label" src="/common/text/done.png"></image>
+        <image class="small-label" static src="/common/text/done.png"></image>
       </div>
     </div>
   </div>
@@ -75,6 +131,8 @@ const BUZZ_COUNT = 3
 const BUZZ_INTERVAL = 1500
 // Wie de app pas veel later opent, hoeft geen alarm meer te krijgen.
 const LATE_ALARM_LIMIT = 60000
+// Opslaan mag de reactie op een tik niet ophouden.
+const SAVE_DELAY = 500
 
 const COLORS = { focus: '#ff6b57', short: '#3ecf8e', long: '#5aa9ff' }
 
@@ -83,11 +141,15 @@ let loaded
 let visible = false
 let ticker = null
 let buzzer = null
+let saver = null
 let screenHeld = false
 
-function textImage(name) {
-  return '/common/text/' + name + '.png'
-}
+// Zevensegmentcijfers: boven, rechtsboven, rechtsonder, onder, linksonder, linksboven, midden.
+const SEGMENTS = [
+  '1111110', '0110000', '1101101', '1111001', '0110011',
+  '1011011', '1011111', '1110000', '1111111', '1111011'
+]
+const BLANK = '0000000'
 
 // Niet elke Vela-band heeft elke API; de timer moet ook zonder blijven werken.
 function attempt(name, call) {
@@ -101,17 +163,16 @@ function attempt(name, call) {
 export default {
   private: {
     showSettings: false,
-    phaseSrc: '',
+    phase: 'focus',
     color: COLORS.focus,
-    minuteTens: '',
-    minuteOnes: '',
-    secondTens: '',
-    secondOnes: '',
+    minuteTens: BLANK,
+    minuteOnes: BLANK,
+    secondTens: BLANK,
+    secondOnes: BLANK,
     barWidth: 0,
-    roundSrc: '',
-    roundsSrc: '',
-    actionSrc: '',
-    keepOnSrc: '',
+    dots: [],
+    action: 'start',
+    keepOn: true,
     rows: []
   },
 
@@ -158,6 +219,7 @@ export default {
   stop() {
     visible = false
     this.silence()
+    if (saver !== null) this.save()
     this.sync()
   },
 
@@ -176,12 +238,19 @@ export default {
   update(newState) {
     loaded = true
     state = newState
-    attempt('storage.set', (fail) =>
-      storage.set({ key: STORAGE_KEY, value: JSON.stringify(state), fail })
-    )
+    clearTimeout(saver)
+    saver = setTimeout(() => this.save(), SAVE_DELAY)
     this.render()
     if (this.showSettings) this.renderSettings()
     this.sync()
+  },
+
+  save() {
+    clearTimeout(saver)
+    saver = null
+    attempt('storage.set', (fail) =>
+      storage.set({ key: STORAGE_KEY, value: JSON.stringify(state), fail })
+    )
   },
 
   // Tikt alleen als er iets loopt, en precies wanneer de getoonde seconde verspringt.
@@ -195,35 +264,47 @@ export default {
     this.holdScreen(active && state.settings.keepOn)
   },
 
+  // Schrijft alleen wat verandert, zodat de band niet onnodig hertekent.
+  put(target, values) {
+    Object.keys(values).forEach((key) => {
+      if (target[key] !== values[key]) target[key] = values[key]
+    })
+  },
+
   render() {
     const remaining = timer.getRemaining(state, Date.now())
     const time = timer.formatTime(remaining)
-    const action = state.running ? 'pause' : timer.isStarted(state) ? 'resume' : 'start'
+    this.put(this, {
+      phase: state.phase,
+      color: COLORS[state.phase],
+      minuteTens: SEGMENTS[time[0]],
+      minuteOnes: SEGMENTS[time[1]],
+      secondTens: SEGMENTS[time[3]],
+      secondOnes: SEGMENTS[time[4]],
+      barWidth: Math.round((BAR_WIDTH * remaining) / timer.getTotal(state)),
+      action: state.running ? 'pause' : timer.isStarted(state) ? 'resume' : 'start'
+    })
 
-    this.phaseSrc = textImage('phase-' + state.phase)
-    this.color = COLORS[state.phase]
-    this.minuteTens = textImage('time-' + time[0])
-    this.minuteOnes = textImage('time-' + time[1])
-    this.secondTens = textImage('time-' + time[3])
-    this.secondOnes = textImage('time-' + time[4])
-    this.barWidth = Math.round((BAR_WIDTH * remaining) / timer.getTotal(state))
-    this.roundSrc = textImage('round-' + timer.getRound(state))
-    this.roundsSrc = textImage('round-' + state.settings.rounds)
-    this.actionSrc = textImage('action-' + action)
+    const round = timer.getRound(state)
+    const dots = []
+    for (let i = 0; i < state.settings.rounds; i++) dots.push(i < round ? '#ffffff' : '#444444')
+    if (dots.join() !== this.dots.join()) this.dots = dots
   },
 
   renderSettings() {
-    this.rows = Object.keys(timer.LIMITS).map((key) => {
+    const rows = Object.keys(timer.LIMITS).map((key) => {
       const value = state.settings[key]
       return {
         key,
-        name: textImage('name-' + key),
-        tens: value >= 10 ? textImage('value-' + Math.floor(value / 10)) : '',
-        ones: textImage('value-' + (value % 10)),
+        name: '/common/text/name-' + key + '.png',
+        tens: value >= 10 ? SEGMENTS[Math.floor(value / 10)] : BLANK,
+        ones: SEGMENTS[value % 10],
         minutes: key !== 'rounds'
       }
     })
-    this.keepOnSrc = textImage(state.settings.keepOn ? 'screen-on' : 'screen-off')
+    if (this.rows.length === 0) this.rows = rows
+    else rows.forEach((row, i) => this.put(this.rows[i], row))
+    this.put(this, { keepOn: state.settings.keepOn })
   },
 
   holdScreen(on) {
@@ -305,18 +386,91 @@ export default {
   height: 40px;
 }
 
+.phase-label {
+  width: 240px;
+  height: 40px;
+}
+
 .time {
   height: 104px;
+  align-items: center;
 }
 
-.time-digit {
-  width: 56px;
-  height: 104px;
+.digit {
+  width: 48px;
+  height: 84px;
+  margin-left: 4px;
+  margin-right: 4px;
 }
 
-.time-colon {
+.digit-a {
+  position: absolute;
+  left: 10px;
+  top: 0px;
   width: 28px;
-  height: 104px;
+  height: 10px;
+}
+
+.digit-b {
+  position: absolute;
+  left: 38px;
+  top: 0px;
+  width: 10px;
+  height: 42px;
+}
+
+.digit-c {
+  position: absolute;
+  left: 38px;
+  top: 42px;
+  width: 10px;
+  height: 42px;
+}
+
+.digit-d {
+  position: absolute;
+  left: 10px;
+  top: 74px;
+  width: 28px;
+  height: 10px;
+}
+
+.digit-e {
+  position: absolute;
+  left: 0px;
+  top: 42px;
+  width: 10px;
+  height: 42px;
+}
+
+.digit-f {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 10px;
+  height: 42px;
+}
+
+.digit-g {
+  position: absolute;
+  left: 10px;
+  top: 37px;
+  width: 28px;
+  height: 10px;
+}
+
+.colon {
+  width: 28px;
+  height: 84px;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+}
+
+.colon-dot {
+  width: 10px;
+  height: 10px;
+  background-color: #ffffff;
 }
 
 .track {
@@ -331,24 +485,18 @@ export default {
   border-radius: 4px;
 }
 
-.round {
+.rounds {
   margin-top: 12px;
   height: 32px;
+  align-items: center;
 }
 
-.round-label {
-  width: 80px;
-  height: 32px;
-}
-
-.round-of {
-  width: 56px;
-  height: 32px;
-}
-
-.round-digit {
-  width: 18px;
-  height: 32px;
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  margin-left: 6px;
+  margin-right: 6px;
 }
 
 .main {
@@ -430,11 +578,70 @@ export default {
 
 .setting-value {
   height: 36px;
+  align-items: center;
 }
 
-.value-digit {
-  width: 20px;
-  height: 36px;
+.value {
+  width: 16px;
+  height: 26px;
+  margin-left: 3px;
+  margin-right: 3px;
+}
+
+.value-a {
+  position: absolute;
+  left: 4px;
+  top: 0px;
+  width: 8px;
+  height: 4px;
+}
+
+.value-b {
+  position: absolute;
+  left: 12px;
+  top: 0px;
+  width: 4px;
+  height: 13px;
+}
+
+.value-c {
+  position: absolute;
+  left: 12px;
+  top: 13px;
+  width: 4px;
+  height: 13px;
+}
+
+.value-d {
+  position: absolute;
+  left: 4px;
+  top: 22px;
+  width: 8px;
+  height: 4px;
+}
+
+.value-e {
+  position: absolute;
+  left: 0px;
+  top: 13px;
+  width: 4px;
+  height: 13px;
+}
+
+.value-f {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 4px;
+  height: 13px;
+}
+
+.value-g {
+  position: absolute;
+  left: 4px;
+  top: 11px;
+  width: 8px;
+  height: 4px;
 }
 
 .value-min {

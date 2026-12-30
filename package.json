@@ -1,12 +1,12 @@
 {
   "name": "band-pomodoro",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Pomodoro-timer voor de Xiaomi Smart Band 8 Pro (Vela JS quick app)",
   "engines": { "node": ">=22.7" },
   "scripts": {
     "test": "node --test",
-    "build": "aiot build"
+    "build": "aiot build --enable-image-png8"
   },
   "devDependencies": {
     "aiot-toolkit": "2.0.5"

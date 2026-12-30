@@ -25,7 +25,7 @@ npm test
 npm run build
 ```
 
-Het resultaat is `dist/nl.bandpomodoro.app.debug.1.0.1.rpk`, ondertekend met de debugsleutel van Xiaomi's `aiot-toolkit`.
+Het resultaat is `dist/nl.bandpomodoro.app.debug.1.0.2.rpk`, ondertekend met de debugsleutel van Xiaomi's `aiot-toolkit`.
 
 ## Installeren met Gadgetbridge
 
@@ -34,9 +34,12 @@ is gelukt op een Band 8 Pro.
 
 ## Tekst is een afbeelding
 
-De Band 8 Pro negeert `font-size` en toont elke `<text>` in dezelfde kleine letter. Alle tekst staat daarom als
+De Band 8 Pro negeert `font-size` en toont elke `<text>` in dezelfde kleine letter. Vaste tekst staat daarom als
 PNG in `src/common/text`. Tekst of kleuren wijzigen doe je in `tools/render-assets.js`; voer dat daarna uit
 (vereist Playwright met Chromium en het lettertype Inter).
+
+De cijfers en rondestippen veranderen tijdens gebruik en bestaan daarom uit gekleurde vlakken: afbeeldingen
+wisselen ververste op de band maar eens in de paar seconden.
 
 ## Structuur
 
