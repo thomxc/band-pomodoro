@@ -39,9 +39,9 @@ add('value-min', 'min', 64, 36, 28, WHITE)
 add('screen-on', 'Scherm aan: ja', 240, 40, 26, WHITE)
 add('screen-off', 'Scherm aan: nee', 240, 40, 26, WHITE)
 
-// De band toont het icoon op 192 px, twee keer zo groot als de eigen iconen, en lijnt het linksboven uit.
-// Daarom vult de tekening alleen het kwart linksboven; de rest is transparant.
-// Geef het bestand bij een wijziging een nieuwe naam: mogelijk bewaart de band het oude icoon.
+// 96 px, net als de eigen iconen van de band. Een breder bestand (Xiaomi noemt 192 px) past niet
+// naast andere iconen en krijgt een eigen rij.
+// Geef het bestand bij een wijziging een nieuwe naam: de band lijkt het oude icoon te bewaren.
 const icon = `<svg width="96" height="96" viewBox="0 0 192 192" style="display:block">
   <circle cx="96" cy="96" r="96" fill="#1c1c1c"/>
   <circle cx="96" cy="106" r="58" fill="${COLORS.focus}"/>
@@ -61,7 +61,7 @@ async function main() {
     await page.screenshot({ path: file, omitBackground: true })
   }
 
-  await save(path.join(COMMON, 'icon-2.png'), 192, 192, icon)
+  await save(path.join(COMMON, 'icon-3.png'), 96, 96, icon)
   for (const { name, text, width, height, size, color, weight } of images) {
     await save(
       path.join(OUT, name + '.png'),
