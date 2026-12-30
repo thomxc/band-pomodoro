@@ -25,7 +25,7 @@ npm test
 npm run build
 ```
 
-Het resultaat is `dist/nl.bandpomodoro.app.debug.1.0.3.rpk`, ondertekend met de debugsleutel van Xiaomi's `aiot-toolkit`.
+Het resultaat is `dist/nl.bandpomodoro.app.debug.1.0.4.rpk`, ondertekend met de debugsleutel van Xiaomi's `aiot-toolkit`.
 
 ## Installeren met Gadgetbridge
 

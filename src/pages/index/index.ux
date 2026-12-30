@@ -399,7 +399,11 @@ export default {
   background-color: #000000;
 }
 
+/* Een met show verborgen scherm houdt op de band zijn plek, dus leg de schermen op elkaar. */
 .view {
+  position: absolute;
+  left: 0px;
+  top: 0px;
   width: 336px;
   height: 480px;
   flex-direction: column;
