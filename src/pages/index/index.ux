@@ -29,7 +29,7 @@
       <div class="toggle" onclick="toggleScreen">
         <text class="small-text">{{keepOnText}}</text>
       </div>
-      <div class="done" onclick="closeSettings"><text class="small-text">Klaar</text></div>
+      <div class="link" onclick="closeSettings"><text class="small-text">Klaar</text></div>
     </div>
   </div>
 </template>
@@ -53,11 +53,21 @@ const PHASES = {
   long: { label: 'Lange pauze', color: '#5aa9ff' }
 }
 
-let state = timer.createState()
-let loaded = false
+let state
+let loaded
+let visible = false
 let ticker = null
 let buzzer = null
 let screenHeld = false
+
+// Niet elke Vela-band heeft elke API; de timer moet ook zonder blijven werken.
+function attempt(name, call) {
+  try {
+    call((data, code) => console.warn(name + ' mislukt: ' + code))
+  } catch (e) {
+    console.warn(name + ' niet beschikbaar')
+  }
+}
 
 export default {
   private: {
@@ -76,7 +86,7 @@ export default {
     state = timer.createState()
     loaded = false
     this.render()
-    try {
+    attempt('storage.get', (fail) =>
       storage.get({
         key: STORAGE_KEY,
         default: '',
@@ -87,16 +97,13 @@ export default {
           state = timer.deserialize(data)
           this.tick()
         },
-        fail: (data, code) => console.warn('storage.get mislukt: ' + code)
+        fail
       })
-    } catch (e) {
-      console.warn('storage niet beschikbaar')
-    }
+    )
   },
 
   onShow() {
-    clearInterval(ticker)
-    ticker = setInterval(() => this.tick(), 500)
+    visible = true
     this.tick()
   },
 
@@ -116,11 +123,9 @@ export default {
   },
 
   stop() {
-    clearInterval(ticker)
-    clearInterval(buzzer)
-    ticker = null
-    buzzer = null
-    this.holdScreen(false)
+    visible = false
+    this.silence()
+    this.sync()
   },
 
   tick() {
@@ -132,48 +137,50 @@ export default {
       return
     }
     this.render()
+    this.sync()
   },
 
   update(newState) {
     loaded = true
     state = newState
-    try {
-      storage.set({
-        key: STORAGE_KEY,
-        value: JSON.stringify(state),
-        fail: (data, code) => console.warn('storage.set mislukt: ' + code)
-      })
-    } catch (e) {
-      console.warn('storage niet beschikbaar')
-    }
+    attempt('storage.set', (fail) =>
+      storage.set({ key: STORAGE_KEY, value: JSON.stringify(state), fail })
+    )
     this.render()
+    if (this.showSettings) this.renderSettings()
+    this.sync()
+  },
+
+  // Tikt alleen als er iets loopt, en precies wanneer de getoonde seconde verspringt.
+  // Zonder app op de voorgrond is er geen trilling, dus houd het scherm dan aan.
+  sync() {
+    const active = visible && state.running
+    clearTimeout(ticker)
+    ticker = active
+      ? setTimeout(() => this.tick(), timer.getRemaining(state, Date.now()) % 1000 || 1000)
+      : null
+    this.holdScreen(active && state.settings.keepOn)
   },
 
   render() {
     const now = Date.now()
     const phase = PHASES[state.phase]
-    const settings = state.settings
     const remaining = timer.getRemaining(state, now)
-    const started = state.remaining !== null
 
     this.label = phase.label
     this.color = phase.color
     this.time = timer.formatTime(remaining)
     this.barWidth = Math.round((BAR_WIDTH * remaining) / timer.getTotal(state))
-    const current = state.phase === 'focus' ? state.done + 1 : state.done
-    this.round = 'Ronde ' + Math.min(current, settings.rounds) + ' van ' + settings.rounds
-    this.action = state.running ? 'Pauzeer' : started ? 'Ga verder' : 'Start'
-
-    // Zonder app op de voorgrond is er geen trilling, dus houd het scherm aan.
-    this.holdScreen(ticker !== null && state.running && settings.keepOn)
+    this.round = 'Ronde ' + timer.getRound(state) + ' van ' + state.settings.rounds
+    this.action = state.running ? 'Pauzeer' : timer.isStarted(state) ? 'Ga verder' : 'Start'
   },
 
   renderSettings() {
     const settings = state.settings
     this.rows = [
-      { key: 'focus', name: 'Focus', value: settings.focus + ' min' },
-      { key: 'short', name: 'Pauze', value: settings.short + ' min' },
-      { key: 'long', name: 'Lange pauze', value: settings.long + ' min' },
+      { key: 'focus', name: PHASES.focus.label, value: settings.focus + ' min' },
+      { key: 'short', name: PHASES.short.label, value: settings.short + ' min' },
+      { key: 'long', name: PHASES.long.label, value: settings.long + ' min' },
       { key: 'rounds', name: 'Rondes', value: '' + settings.rounds }
     ]
     this.keepOnText = 'Scherm aan: ' + (settings.keepOn ? 'ja' : 'nee')
@@ -182,14 +189,7 @@ export default {
   holdScreen(on) {
     if (on === screenHeld) return
     screenHeld = on
-    try {
-      brightness.setKeepScreenOn({
-        keepScreenOn: on,
-        fail: (data, code) => console.warn('setKeepScreenOn mislukt: ' + code)
-      })
-    } catch (e) {
-      console.warn('brightness niet beschikbaar')
-    }
+    attempt('setKeepScreenOn', (fail) => brightness.setKeepScreenOn({ keepScreenOn: on, fail }))
   },
 
   alarm() {
@@ -197,11 +197,7 @@ export default {
     const buzz = () => {
       left--
       if (left <= 0) this.silence()
-      try {
-        vibrator.vibrate({ mode: 'long' })
-      } catch (e) {
-        console.warn('vibrator niet beschikbaar')
-      }
+      attempt('vibrate', () => vibrator.vibrate({ mode: 'long' }))
     }
     this.silence()
     buzzer = setInterval(buzz, BUZZ_INTERVAL)
@@ -241,12 +237,10 @@ export default {
 
   change(key, direction) {
     this.update(timer.adjust(state, key, direction))
-    this.renderSettings()
   },
 
   toggleScreen() {
     this.update(timer.toggleKeepOn(state))
-    this.renderSettings()
   }
 }
 </script>
@@ -384,13 +378,6 @@ export default {
   height: 64px;
   border-radius: 32px;
   background-color: #262626;
-  justify-content: center;
-  align-items: center;
-}
-
-.done {
-  width: 200px;
-  height: 64px;
   justify-content: center;
   align-items: center;
 }

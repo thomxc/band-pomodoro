@@ -24,12 +24,16 @@ export function createState() {
   return idle('focus', 0, Object.assign({}, DEFAULTS))
 }
 
+export function isStarted(state) {
+  return state.remaining !== null
+}
+
 export function getTotal(state) {
-  return state.remaining === null ? state.settings[state.phase] * MINUTE : state.total
+  return isStarted(state) ? state.total : state.settings[state.phase] * MINUTE
 }
 
 export function getRemaining(state, now) {
-  if (state.remaining === null) return getTotal(state)
+  if (!isStarted(state)) return getTotal(state)
   if (!state.running) return state.remaining
   // Bovengrens voor als de klok van de band wordt teruggezet.
   return Math.min(state.total, Math.max(0, state.endAt - now))
@@ -63,6 +67,12 @@ export function next(state) {
     return idle(done >= settings.rounds ? 'long' : 'short', done, settings)
   }
   return idle('focus', state.phase === 'long' ? 0 : state.done, settings)
+}
+
+// Ronde om te tonen: tijdens focus de huidige, tijdens een pauze de zojuist voltooide.
+export function getRound(state) {
+  const round = state.phase === 'focus' ? state.done + 1 : state.done
+  return Math.min(round, state.settings.rounds)
 }
 
 export function isFinished(state, now) {

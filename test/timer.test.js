@@ -39,6 +39,17 @@ test('lange pauze na vier focusrondes, daarna een nieuwe cyclus', () => {
   assert.equal(s.done, 1)
 })
 
+test('getoonde ronde loopt mee en blijft binnen het aantal rondes', () => {
+  let s = t.createState()
+  const rounds = []
+  for (let i = 0; i < 9; i++) {
+    rounds.push(t.getRound(s))
+    s = t.next(s)
+  }
+  assert.deepEqual(rounds, [1, 1, 2, 2, 3, 3, 4, 4, 1])
+  assert.equal(t.getRound(Object.assign({}, t.createState(), { done: 6 })), 4)
+})
+
 test('volgende fase start niet vanzelf', () => {
   assert.equal(t.next(t.start(t.createState(), NOW)).running, false)
 })
