@@ -279,7 +279,9 @@ export default {
   },
 
   poll() {
-    if (timer.getSeconds(state, Date.now()) !== shownSecond) this.tick()
+    // Een tik op een knop kan 00:00 al getoond hebben; de fase moet dan nog wel aflopen.
+    const now = Date.now()
+    if (timer.getSeconds(state, now) !== shownSecond || timer.isFinished(state, now)) this.tick()
   },
 
   // Schrijft alleen wat verandert, zodat de band niet onnodig hertekent.

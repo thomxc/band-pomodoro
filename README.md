@@ -17,7 +17,7 @@ Instellen > Scherm aan. Of de Band 8 Pro dit verzoek ondersteunt, is nog niet be
 
 ## Bouwen
 
-Vereist Node.js 22.7 of nieuwer.
+Vereist Node.js 22.12 of nieuwer.
 
 ```
 npm install
