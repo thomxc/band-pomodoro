@@ -1,0 +1,123 @@
+// Timerlogica zonder afhankelijkheid van de band, zodat die in Node te testen is.
+//
+// Vela stopt een app zodra die naar de achtergrond gaat. Daarom telt niets hier
+// seconden: een lopende fase bewaart zijn eindtijd (endAt) en rekent daarmee.
+
+const MINUTE = 60000
+
+export const LIMITS = {
+  focus: { min: 5, max: 90, step: 5 },
+  short: { min: 1, max: 30, step: 1 },
+  long: { min: 5, max: 60, step: 5 },
+  rounds: { min: 2, max: 8, step: 1 }
+}
+
+const DEFAULTS = { focus: 25, short: 5, long: 15, rounds: 4, keepOn: true }
+
+// remaining === null: de fase is nog niet gestart en volgt de ingestelde duur.
+// total: duur van de gestarte fase, los van latere wijzigingen in de instellingen.
+function idle(phase, done, settings) {
+  return { phase, done, settings, running: false, endAt: 0, remaining: null, total: 0 }
+}
+
+export function createState() {
+  return idle('focus', 0, Object.assign({}, DEFAULTS))
+}
+
+export function getTotal(state) {
+  return state.remaining === null ? state.settings[state.phase] * MINUTE : state.total
+}
+
+export function getRemaining(state, now) {
+  if (state.remaining === null) return getTotal(state)
+  if (!state.running) return state.remaining
+  // Bovengrens voor als de klok van de band wordt teruggezet.
+  return Math.min(state.total, Math.max(0, state.endAt - now))
+}
+
+export function start(state, now) {
+  if (state.running) return state
+  const remaining = getRemaining(state, now)
+  return Object.assign({}, state, {
+    running: true,
+    total: getTotal(state),
+    remaining,
+    endAt: now + remaining
+  })
+}
+
+export function pause(state, now) {
+  if (!state.running) return state
+  return Object.assign({}, state, { running: false, remaining: getRemaining(state, now) })
+}
+
+export function reset(state) {
+  return idle(state.phase, state.done, state.settings)
+}
+
+// Naar de volgende fase. Ook een overgeslagen focusronde telt mee in de cyclus.
+export function next(state) {
+  const settings = state.settings
+  if (state.phase === 'focus') {
+    const done = state.done + 1
+    return idle(done >= settings.rounds ? 'long' : 'short', done, settings)
+  }
+  return idle('focus', state.phase === 'long' ? 0 : state.done, settings)
+}
+
+export function isFinished(state, now) {
+  return state.running && getRemaining(state, now) === 0
+}
+
+export function adjust(state, key, direction) {
+  const limit = LIMITS[key]
+  const value = state.settings[key] + direction * limit.step
+  const settings = Object.assign({}, state.settings)
+  settings[key] = Math.min(limit.max, Math.max(limit.min, value))
+  return Object.assign({}, state, { settings })
+}
+
+export function toggleKeepOn(state) {
+  const settings = Object.assign({}, state.settings, { keepOn: !state.settings.keepOn })
+  return Object.assign({}, state, { settings })
+}
+
+export function formatTime(ms) {
+  const seconds = Math.ceil(ms / 1000)
+  const pad = (n) => (n < 10 ? '0' + n : '' + n)
+  return pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60)
+}
+
+// Leest opgeslagen data; alles wat niet klopt valt terug op de standaardwaarden.
+export function deserialize(text) {
+  const fresh = createState()
+  let raw
+  try {
+    raw = JSON.parse(text)
+  } catch (e) {
+    return fresh
+  }
+  if (!raw || typeof raw !== 'object' || !raw.settings) return fresh
+
+  const settings = fresh.settings
+  Object.keys(LIMITS).forEach((key) => {
+    const value = raw.settings[key]
+    if (Number.isInteger(value) && value >= LIMITS[key].min && value <= LIMITS[key].max) {
+      settings[key] = value
+    }
+  })
+  if (typeof raw.settings.keepOn === 'boolean') settings.keepOn = raw.settings.keepOn
+
+  if (['focus', 'short', 'long'].indexOf(raw.phase) < 0) return fresh
+  if (!Number.isInteger(raw.done) || raw.done < 0) return fresh
+  const state = idle(raw.phase, raw.done, settings)
+
+  const valid = [raw.remaining, raw.total, raw.endAt].every((n) => Number.isFinite(n) && n >= 0)
+  if (!valid || raw.total === 0 || raw.remaining > raw.total) return state
+  return Object.assign(state, {
+    running: raw.running === true,
+    remaining: raw.remaining,
+    total: raw.total,
+    endAt: raw.endAt
+  })
+}

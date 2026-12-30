@@ -1,0 +1,397 @@
+<template>
+  <div class="page">
+    <div class="view" if="{{!showSettings}}">
+      <text class="phase" style="color: {{color}}">{{label}}</text>
+      <text class="time">{{time}}</text>
+      <div class="track">
+        <div class="bar" style="width: {{barWidth}}px; background-color: {{color}}"></div>
+      </div>
+      <text class="round">{{round}}</text>
+      <div class="main" style="background-color: {{color}}" onclick="toggle">
+        <text class="main-text">{{action}}</text>
+      </div>
+      <div class="actions">
+        <div class="small" onclick="resetPhase"><text class="small-text">Reset</text></div>
+        <div class="small" onclick="skip"><text class="small-text">Sla over</text></div>
+      </div>
+      <div class="link" onclick="openSettings"><text class="small-text">Instellen</text></div>
+    </div>
+
+    <div class="view" if="{{showSettings}}">
+      <div class="row" for="{{rows}}" tid="key">
+        <div class="step" onclick="change($item.key, -1)"><text class="step-text">-</text></div>
+        <div class="setting">
+          <text class="setting-name">{{$item.name}}</text>
+          <text class="setting-value">{{$item.value}}</text>
+        </div>
+        <div class="step" onclick="change($item.key, 1)"><text class="step-text">+</text></div>
+      </div>
+      <div class="toggle" onclick="toggleScreen">
+        <text class="small-text">{{keepOnText}}</text>
+      </div>
+      <div class="done" onclick="closeSettings"><text class="small-text">Klaar</text></div>
+    </div>
+  </div>
+</template>
+
+<script>
+import storage from '@system.storage'
+import vibrator from '@system.vibrator'
+import brightness from '@system.brightness'
+import * as timer from '../../common/timer.js'
+
+const STORAGE_KEY = 'state'
+const BAR_WIDTH = 264
+const BUZZ_COUNT = 3
+const BUZZ_INTERVAL = 1500
+// Wie de app pas veel later opent, hoeft geen alarm meer te krijgen.
+const LATE_ALARM_LIMIT = 60000
+
+const PHASES = {
+  focus: { label: 'Focus', color: '#ff6b57' },
+  short: { label: 'Pauze', color: '#3ecf8e' },
+  long: { label: 'Lange pauze', color: '#5aa9ff' }
+}
+
+let state = timer.createState()
+let loaded = false
+let ticker = null
+let buzzer = null
+let screenHeld = false
+
+export default {
+  private: {
+    showSettings: false,
+    label: '',
+    color: '#ff6b57',
+    time: '',
+    barWidth: 0,
+    round: '',
+    action: '',
+    keepOnText: '',
+    rows: []
+  },
+
+  onInit() {
+    state = timer.createState()
+    loaded = false
+    this.render()
+    try {
+      storage.get({
+        key: STORAGE_KEY,
+        default: '',
+        success: (data) => {
+          // Een tik van de gebruiker gaat voor op opslag die laat binnenkomt.
+          if (loaded) return
+          loaded = true
+          state = timer.deserialize(data)
+          this.tick()
+        },
+        fail: (data, code) => console.warn('storage.get mislukt: ' + code)
+      })
+    } catch (e) {
+      console.warn('storage niet beschikbaar')
+    }
+  },
+
+  onShow() {
+    clearInterval(ticker)
+    ticker = setInterval(() => this.tick(), 500)
+    this.tick()
+  },
+
+  onHide() {
+    this.stop()
+  },
+
+  onDestroy() {
+    this.stop()
+  },
+
+  // Terugvegen vanuit de instellingen sluit alleen de instellingen.
+  onBackPress() {
+    if (!this.showSettings) return false
+    this.closeSettings()
+    return true
+  },
+
+  stop() {
+    clearInterval(ticker)
+    clearInterval(buzzer)
+    ticker = null
+    buzzer = null
+    this.holdScreen(false)
+  },
+
+  tick() {
+    const now = Date.now()
+    if (timer.isFinished(state, now)) {
+      const late = now - state.endAt
+      this.update(timer.next(state))
+      if (late < LATE_ALARM_LIMIT) this.alarm()
+      return
+    }
+    this.render()
+  },
+
+  update(newState) {
+    loaded = true
+    state = newState
+    try {
+      storage.set({
+        key: STORAGE_KEY,
+        value: JSON.stringify(state),
+        fail: (data, code) => console.warn('storage.set mislukt: ' + code)
+      })
+    } catch (e) {
+      console.warn('storage niet beschikbaar')
+    }
+    this.render()
+  },
+
+  render() {
+    const now = Date.now()
+    const phase = PHASES[state.phase]
+    const settings = state.settings
+    const remaining = timer.getRemaining(state, now)
+    const started = state.remaining !== null
+
+    this.label = phase.label
+    this.color = phase.color
+    this.time = timer.formatTime(remaining)
+    this.barWidth = Math.round((BAR_WIDTH * remaining) / timer.getTotal(state))
+    const current = state.phase === 'focus' ? state.done + 1 : state.done
+    this.round = 'Ronde ' + Math.min(current, settings.rounds) + ' van ' + settings.rounds
+    this.action = state.running ? 'Pauzeer' : started ? 'Ga verder' : 'Start'
+
+    // Zonder app op de voorgrond is er geen trilling, dus houd het scherm aan.
+    this.holdScreen(ticker !== null && state.running && settings.keepOn)
+  },
+
+  renderSettings() {
+    const settings = state.settings
+    this.rows = [
+      { key: 'focus', name: 'Focus', value: settings.focus + ' min' },
+      { key: 'short', name: 'Pauze', value: settings.short + ' min' },
+      { key: 'long', name: 'Lange pauze', value: settings.long + ' min' },
+      { key: 'rounds', name: 'Rondes', value: '' + settings.rounds }
+    ]
+    this.keepOnText = 'Scherm aan: ' + (settings.keepOn ? 'ja' : 'nee')
+  },
+
+  holdScreen(on) {
+    if (on === screenHeld) return
+    screenHeld = on
+    try {
+      brightness.setKeepScreenOn({
+        keepScreenOn: on,
+        fail: (data, code) => console.warn('setKeepScreenOn mislukt: ' + code)
+      })
+    } catch (e) {
+      console.warn('brightness niet beschikbaar')
+    }
+  },
+
+  alarm() {
+    let left = BUZZ_COUNT
+    const buzz = () => {
+      left--
+      if (left <= 0) this.silence()
+      try {
+        vibrator.vibrate({ mode: 'long' })
+      } catch (e) {
+        console.warn('vibrator niet beschikbaar')
+      }
+    }
+    this.silence()
+    buzzer = setInterval(buzz, BUZZ_INTERVAL)
+    buzz()
+  },
+
+  silence() {
+    clearInterval(buzzer)
+    buzzer = null
+  },
+
+  toggle() {
+    this.silence()
+    const now = Date.now()
+    this.update(state.running ? timer.pause(state, now) : timer.start(state, now))
+  },
+
+  resetPhase() {
+    this.silence()
+    this.update(timer.reset(state))
+  },
+
+  skip() {
+    this.silence()
+    this.update(timer.next(state))
+  },
+
+  openSettings() {
+    this.silence()
+    this.renderSettings()
+    this.showSettings = true
+  },
+
+  closeSettings() {
+    this.showSettings = false
+  },
+
+  change(key, direction) {
+    this.update(timer.adjust(state, key, direction))
+    this.renderSettings()
+  },
+
+  toggleScreen() {
+    this.update(timer.toggleKeepOn(state))
+    this.renderSettings()
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 336px;
+  height: 480px;
+  background-color: #000000;
+}
+
+.view {
+  width: 336px;
+  height: 480px;
+  flex-direction: column;
+  align-items: center;
+}
+
+.phase {
+  margin-top: 28px;
+  height: 40px;
+  font-size: 30px;
+}
+
+.time {
+  height: 104px;
+  font-size: 88px;
+  color: #ffffff;
+}
+
+.track {
+  width: 264px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: #2a2a2a;
+}
+
+.bar {
+  height: 8px;
+  border-radius: 4px;
+}
+
+.round {
+  margin-top: 12px;
+  height: 32px;
+  font-size: 24px;
+  color: #a8a8a8;
+}
+
+.main {
+  margin-top: 12px;
+  width: 288px;
+  height: 80px;
+  border-radius: 40px;
+  justify-content: center;
+  align-items: center;
+}
+
+.main-text {
+  font-size: 32px;
+  color: #000000;
+}
+
+.actions {
+  margin-top: 12px;
+  width: 288px;
+  height: 64px;
+  justify-content: space-between;
+}
+
+.small {
+  width: 138px;
+  height: 64px;
+  border-radius: 32px;
+  background-color: #262626;
+  justify-content: center;
+  align-items: center;
+}
+
+.small-text {
+  font-size: 26px;
+  color: #ffffff;
+}
+
+.link {
+  width: 200px;
+  height: 64px;
+  justify-content: center;
+  align-items: center;
+}
+
+.row {
+  margin-top: 8px;
+  width: 296px;
+  height: 72px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.step {
+  width: 72px;
+  height: 72px;
+  border-radius: 36px;
+  background-color: #262626;
+  justify-content: center;
+  align-items: center;
+}
+
+.step-text {
+  font-size: 40px;
+  color: #ffffff;
+}
+
+.setting {
+  width: 148px;
+  height: 72px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.setting-name {
+  font-size: 22px;
+  color: #a8a8a8;
+}
+
+.setting-value {
+  font-size: 28px;
+  color: #ffffff;
+}
+
+.toggle {
+  margin-top: 8px;
+  width: 296px;
+  height: 64px;
+  border-radius: 32px;
+  background-color: #262626;
+  justify-content: center;
+  align-items: center;
+}
+
+.done {
+  width: 200px;
+  height: 64px;
+  justify-content: center;
+  align-items: center;
+}
+</style>
